@@ -86,6 +86,47 @@ data class CardTemplate(
 )
 
 @Serializable
+enum class BlankCenterMode(val label: String) {
+    NONE("None"),
+    CAPTION("Caption"),
+    PHOTO("Photo"),
+    DRAW("Draw"),
+}
+
+@Serializable
+enum class BlankBgColor(
+    val label: String,
+    val colorLong: Long,
+    val isDark: Boolean,
+) {
+    WARM_CREAM("Warm Cream", 0xFFFFF8EC, false),
+    BLUSH_CREAM("Blush Cream", 0xFFF8E5DF, false),
+    SOFT_GOLD("Champagne Gold", 0xFFEAD7AA, false),
+    FOREST_GREEN("Forest Green", 0xFF173F35, true),
+    BURGUNDY("Burgundy", 0xFF99443A, true),
+    MIDNIGHT_BLUE("Midnight Blue", 0xFF18324B, true);
+
+    val composeColor: Color get() = Color(colorLong)
+    val argbInt: Int get() = colorLong.toInt()
+}
+
+@Serializable
+data class DrawPoint(
+    val x: Float, // Normalized 0..1 relative to card width
+    val y: Float, // Normalized 0..1 relative to card height
+)
+
+@Serializable
+data class DrawStroke(
+    val colorLong: Long,
+    val widthRatio: Float, // Relative to card width
+    val points: List<DrawPoint>,
+) {
+    val composeColor: Color get() = Color(colorLong)
+    val argbInt: Int get() = colorLong.toInt()
+}
+
+@Serializable
 data class CardDraft(
     val editingCardId: String? = null,
     val template: TemplateId = TemplateId.CLASSIC,
@@ -99,6 +140,12 @@ data class CardDraft(
     val align: CardTextAlign = CardTextAlign.CENTER,
     val position: TextPosition = TextPosition.TOP,
     val decor: Boolean = true,
+    // Blank Card Studio customization
+    val blankBgColor: BlankBgColor = BlankBgColor.WARM_CREAM,
+    val blankCenterMode: BlankCenterMode = BlankCenterMode.NONE,
+    val centerCaption: String = "",
+    val customImagePath: String? = null,
+    val drawingStrokes: List<DrawStroke> = emptyList(),
 )
 
 @Serializable

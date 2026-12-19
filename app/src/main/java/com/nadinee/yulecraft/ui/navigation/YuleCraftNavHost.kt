@@ -85,6 +85,14 @@ fun YuleCraftNavHost(
                 onSizeChange = viewModel::updateSize,
                 onAlignChange = viewModel::updateAlign,
                 onDecorChange = viewModel::updateDecor,
+                onBlankBgColorChange = viewModel::updateBlankBgColor,
+                onBlankCenterModeChange = viewModel::updateBlankCenterMode,
+                onCenterCaptionChange = viewModel::updateCenterCaption,
+                onPhotoPicked = viewModel::importCustomPhoto,
+                onRemovePhoto = viewModel::removeCustomPhoto,
+                onAddStroke = viewModel::addDrawingStroke,
+                onUndoStroke = viewModel::undoDrawingStroke,
+                onClearDrawing = viewModel::clearDrawing,
             )
         }
 

@@ -1,10 +1,14 @@
 package com.nadinee.yulecraft.ui.viewmodel
 
 import android.app.Application
+import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.nadinee.yulecraft.data.model.BlankBgColor
+import com.nadinee.yulecraft.data.model.BlankCenterMode
 import com.nadinee.yulecraft.data.model.CardDraft
 import com.nadinee.yulecraft.data.model.CardTextAlign
+import com.nadinee.yulecraft.data.model.DrawStroke
 import com.nadinee.yulecraft.data.model.SavedCard
 import com.nadinee.yulecraft.data.model.TemplateId
 import com.nadinee.yulecraft.data.model.Templates
@@ -14,12 +18,16 @@ import com.nadinee.yulecraft.data.model.TextPosition
 import com.nadinee.yulecraft.data.model.TextSizeOption
 import com.nadinee.yulecraft.data.storage.CardRepository
 import com.nadinee.yulecraft.ui.export.CardExportRenderer
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.FileOutputStream
 
 data class YuleCraftUiState(
     val draft: CardDraft = Templates.createDraftFor(TemplateId.CLASSIC),
@@ -67,6 +75,56 @@ class YuleCraftViewModel(application: Application) : AndroidViewModel(applicatio
     fun updateAlign(align: CardTextAlign) = editDraft { it.copy(align = align) }
     fun updateDecor(decor: Boolean) = editDraft { it.copy(decor = decor) }
 
+    // Blank Card Studio actions
+    fun updateBlankBgColor(bg: BlankBgColor) = editDraft { current ->
+        val nextTextColor = when {
+            bg.isDark && current.color.isDark -> TextColorOption.WARM_CREAM
+            !bg.isDark && !current.color.isDark -> TextColorOption.FOREST_GREEN
+            else -> current.color
+        }
+        current.copy(blankBgColor = bg, color = nextTextColor)
+    }
+
+    fun updateBlankCenterMode(mode: BlankCenterMode) = editDraft { it.copy(blankCenterMode = mode) }
+    fun updateCenterCaption(caption: String) = editDraft { it.copy(centerCaption = caption) }
+
+    fun importCustomPhoto(uri: Uri) {
+        viewModelScope.launch {
+            val savedPath = withContext(Dispatchers.IO) {
+                runCatching {
+                    val app = getApplication<Application>()
+                    val dir = File(app.filesDir, "custom_images").apply { mkdirs() }
+                    val target = File(dir, "card_photo_${System.currentTimeMillis()}.jpg")
+                    app.contentResolver.openInputStream(uri)?.use { input ->
+                        FileOutputStream(target).use { output -> input.copyTo(output) }
+                    } ?: return@runCatching null
+                    target.absolutePath
+                }.getOrNull()
+            }
+            if (savedPath != null) {
+                editDraft {
+                    it.copy(
+                        blankCenterMode = BlankCenterMode.PHOTO,
+                        customImagePath = savedPath,
+                    )
+                }
+            }
+        }
+    }
+
+    fun removeCustomPhoto() = editDraft { it.copy(customImagePath = null) }
+
+    fun addDrawingStroke(stroke: DrawStroke) {
+        if (stroke.points.isEmpty()) return
+        editDraft { it.copy(drawingStrokes = it.drawingStrokes + stroke) }
+    }
+
+    fun undoDrawingStroke() = editDraft {
+        if (it.drawingStrokes.isEmpty()) it else it.copy(drawingStrokes = it.drawingStrokes.dropLast(1))
+    }
+
+    fun clearDrawing() = editDraft { it.copy(drawingStrokes = emptyList()) }
+
     private fun editDraft(transform: (CardDraft) -> CardDraft) {
         val next = transform(_uiState.value.draft)
         updateDraft(next)
@@ -89,7 +147,6 @@ class YuleCraftViewModel(application: Application) : AndroidViewModel(applicatio
         viewModelScope.launch {
             _uiState.update { it.copy(isExporting = true, statusMessage = null, statusIsError = false) }
 
-            // Persist card locally first
             val currentCards = _uiState.value.savedCards
             val existing = currentDraft.editingCardId?.let { id -> currentCards.find { it.id == id } }
             val updatedCards: List<SavedCard>

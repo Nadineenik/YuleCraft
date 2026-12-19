@@ -1,5 +1,6 @@
 package com.nadinee.yulecraft.ui.screens
 
+import android.graphics.BitmapFactory
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -58,6 +59,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.nadinee.yulecraft.data.model.BlankCenterMode
 import com.nadinee.yulecraft.data.model.SavedCard
 import com.nadinee.yulecraft.data.model.TemplateId
 import com.nadinee.yulecraft.data.model.Templates
@@ -78,6 +80,9 @@ import com.nadinee.yulecraft.ui.theme.LightSurfaceContainerLow
 import com.nadinee.yulecraft.ui.theme.LightSurfaceContainerLowest
 import com.nadinee.yulecraft.ui.theme.LightTertiaryContainer
 import com.nadinee.yulecraft.ui.theme.MonoFontFamily
+import com.nadinee.yulecraft.ui.theme.WarmCream
+import androidx.compose.ui.graphics.asImageBitmap
+import java.io.File
 
 @Composable
 fun MyCardsScreen(
@@ -295,27 +300,51 @@ fun MyCardsScreen(
                                     .height(112.dp)
                                     .clickable { onPreviewCard(card) },
                             ) {
+                                val isBlankCard = tpl.id == TemplateId.BLANK
+                                val thumbBg = if (isBlankCard) card.draft.blankBgColor.composeColor else tpl.bgColor
+                                val photoBitmap = remember(card.draft.customImagePath) {
+                                    val path = card.draft.customImagePath
+                                    if (path.isNullOrBlank()) null
+                                    else {
+                                        val file = File(path)
+                                        if (file.exists()) BitmapFactory.decodeFile(file.absolutePath)?.asImageBitmap() else null
+                                    }
+                                }
                                 Box(
                                     modifier = Modifier
                                         .width(100.dp)
                                         .fillMaxHeight()
-                                        .background(tpl.bgColor),
+                                        .background(thumbBg),
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     val res = tpl.imageRes
-                                    if (res != null && tpl.id != TemplateId.BLANK) {
+                                    if (res != null && !isBlankCard) {
                                         Image(
                                             painter = painterResource(id = res),
                                             contentDescription = "$title card thumbnail",
                                             contentScale = ContentScale.Crop,
                                             modifier = Modifier.fillMaxSize(),
                                         )
+                                    } else if (card.draft.blankCenterMode == BlankCenterMode.PHOTO && photoBitmap != null) {
+                                        Image(
+                                            bitmap = photoBitmap,
+                                            contentDescription = "Custom photo thumbnail",
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier.fillMaxSize(),
+                                        )
                                     } else {
                                         Text(
-                                            text = "Blank\nCream",
+                                            text = when (card.draft.blankCenterMode) {
+                                                BlankCenterMode.DRAW -> "Hand\nDrawn"
+                                                BlankCenterMode.CAPTION -> card.draft.centerCaption.ifBlank { "Custom\nCard" }
+                                                else -> "Custom\nCard"
+                                            },
                                             style = MaterialTheme.typography.labelSmall,
-                                            color = ForestGreen,
+                                            color = if (card.draft.blankBgColor.isDark) WarmCream else ForestGreen,
                                             textAlign = TextAlign.Center,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.padding(6.dp),
                                         )
                                     }
                                 }

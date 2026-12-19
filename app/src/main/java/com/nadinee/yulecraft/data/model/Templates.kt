@@ -265,6 +265,21 @@ object Templates {
 
     fun get(id: TemplateId): CardTemplate = all[id] ?: all.getValue(TemplateId.CLASSIC)
 
+    val drawColorOptions: List<Pair<String, Long>> = listOf(
+        "Burgundy" to 0xFF99443A,
+        "Forest Green" to 0xFF173F35,
+        "Soft Gold" to 0xFFD8B978,
+        "Warm Cream" to 0xFFFFF8EC,
+        "Charcoal" to 0xFF1E1B14,
+    )
+
+    val centerCaptionPresets: List<String> = listOf(
+        "Made with love ♥",
+        "Warmest Wishes",
+        "С любовью в Новый год",
+        "Joy & Peace · 2027",
+    )
+
     fun createDraftFor(id: TemplateId): CardDraft {
         val tpl = get(id)
         val greeting = when (id) {
@@ -284,6 +299,11 @@ object Templates {
             align = CardTextAlign.CENTER,
             position = if (id == TemplateId.GOLDEN) TextPosition.CENTER else TextPosition.TOP,
             decor = tpl.defaultDecor,
+            blankBgColor = BlankBgColor.WARM_CREAM,
+            blankCenterMode = if (id == TemplateId.BLANK) BlankCenterMode.CAPTION else BlankCenterMode.NONE,
+            centerCaption = if (id == TemplateId.BLANK) "Made with love ♥" else "",
+            customImagePath = null,
+            drawingStrokes = emptyList(),
         )
     }
 
@@ -293,6 +313,18 @@ object Templates {
     fun resolveBandTheme(draft: CardDraft): BandTheme {
         val isLightInk = !draft.color.isDark
         if (draft.template == TemplateId.BLANK) {
+            if (draft.blankBgColor.isDark) {
+                return BandTheme(
+                    bandBg = if (isLightInk) Color.Transparent else Color(0xEBFFF8EC),
+                    bandBgArgb = if (isLightInk) 0x00000000 else 0xEBFFF8EC.toInt(),
+                    secondaryText = if (isLightInk) Color(0xE6FFF8EC) else LightOnSurfaceVariant,
+                    secondaryTextArgb = if (isLightInk) 0xE6FFF8EC.toInt() else 0xFF4A463E.toInt(),
+                    senderText = if (isLightInk) SoftGold else Burgundy,
+                    senderTextArgb = if (isLightInk) 0xFFD8B978.toInt() else 0xFF99443A.toInt(),
+                    decorColor = SoftGold.copy(alpha = 0.85f),
+                    decorArgb = 0xD9D8B978.toInt(),
+                )
+            }
             return if (isLightInk) {
                 BandTheme(
                     bandBg = Color(0xEB173F35),

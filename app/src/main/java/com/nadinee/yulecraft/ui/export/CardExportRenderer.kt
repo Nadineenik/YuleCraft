@@ -7,6 +7,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Typeface
@@ -18,6 +19,7 @@ import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
 import androidx.core.content.FileProvider
+import com.nadinee.yulecraft.data.model.BlankCenterMode
 import com.nadinee.yulecraft.data.model.CardDraft
 import com.nadinee.yulecraft.data.model.CardTextAlign
 import com.nadinee.yulecraft.data.model.TemplateId
@@ -38,55 +40,126 @@ object CardExportRenderer {
     const val EXPORT_WIDTH = 1080
     const val EXPORT_HEIGHT = 1440
 
-    // Shared proportional geometry ratios (matched in CardCanvas.kt)
-    const val HORIZONTAL_PAD_RATIO = 0.078f      // ~84px at 1080px
-    const val BAND_PAD_Y_RATIO = 0.054f            // ~58px at 1080px
-    const val BAND_GAP_RATIO = 0.017f              // ~18px at 1080px
-    const val SENDER_PAD_Y_RATIO = 0.041f          // ~44px at 1080px
-    const val FRAME_INSET_RATIO = 0.041f           // ~44px at 1080px
-    const val FRAME_CORNER_RATIO = 0.026f          // ~28px at 1080px
-    const val SNOWFLAKE_OFFSET_RATIO = 0.094f      // ~102px at 1080px
-    const val SNOWFLAKE_RADIUS_RATIO = 0.024f      // ~26px at 1080px
-    const val RECIPIENT_SIZE_RATIO = 0.035f        // ~38px at 1080px
-    const val SUBTITLE_SIZE_RATIO = 0.037f         // ~40px at 1080px
-    const val SENDER_SIZE_RATIO = 0.039f           // ~42px at 1080px
+    const val HORIZONTAL_PAD_RATIO = 0.078f
+    const val BAND_PAD_Y_RATIO = 0.054f
+    const val BAND_GAP_RATIO = 0.017f
+    const val SENDER_PAD_Y_RATIO = 0.041f
+    const val FRAME_INSET_RATIO = 0.041f
+    const val FRAME_CORNER_RATIO = 0.026f
+    const val SNOWFLAKE_OFFSET_RATIO = 0.094f
+    const val SNOWFLAKE_RADIUS_RATIO = 0.024f
+    const val RECIPIENT_SIZE_RATIO = 0.035f
+    const val SUBTITLE_SIZE_RATIO = 0.037f
+    const val SENDER_SIZE_RATIO = 0.039f
 
     fun renderBitmap(context: Context, draft: CardDraft): Bitmap {
         val bitmap = Bitmap.createBitmap(EXPORT_WIDTH, EXPORT_HEIGHT, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
 
         val tpl = Templates.get(draft.template)
+        val isBlank = tpl.id == TemplateId.BLANK
         val bandTheme = Templates.resolveBandTheme(draft)
 
         // Base background color
         val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = android.graphics.Color.argb(
-                (tpl.bgColor.alpha * 255).toInt(),
-                (tpl.bgColor.red * 255).toInt(),
-                (tpl.bgColor.green * 255).toInt(),
-                (tpl.bgColor.blue * 255).toInt(),
-            )
+            color = if (isBlank) {
+                draft.blankBgColor.argbInt
+            } else {
+                android.graphics.Color.argb(
+                    (tpl.bgColor.alpha * 255).toInt(),
+                    (tpl.bgColor.red * 255).toInt(),
+                    (tpl.bgColor.green * 255).toInt(),
+                    (tpl.bgColor.blue * 255).toInt(),
+                )
+            }
         }
         canvas.drawRect(0f, 0f, EXPORT_WIDTH.toFloat(), EXPORT_HEIGHT.toFloat(), bgPaint)
 
         // Background illustration (Center-Crop)
         val imageRes = tpl.imageRes
-        if (imageRes != null && tpl.id != TemplateId.BLANK) {
+        if (imageRes != null && !isBlank) {
             val source = BitmapFactory.decodeResource(context.resources, imageRes)
             if (source != null) {
                 drawCenterCrop(canvas, source, EXPORT_WIDTH, EXPORT_HEIGHT)
                 source.recycle()
             }
         } else {
-            // Subtle warm paper speckles for blank cream cardstock
             val grainPaint = Paint().apply {
-                color = android.graphics.Color.argb(12, 216, 185, 120)
+                color = if (draft.blankBgColor.isDark) {
+                    android.graphics.Color.argb(10, 255, 248, 236)
+                } else {
+                    android.graphics.Color.argb(14, 216, 185, 120)
+                }
             }
             for (i in 0 until 1800) {
                 val px = ((i * 7919) % EXPORT_WIDTH).toFloat()
                 val py = ((i * 6271) % EXPORT_HEIGHT).toFloat()
                 canvas.drawRect(px, py, px + 2f, py + 2f, grainPaint)
             }
+        }
+
+        // Blank Card Center Content: Photo
+        if (isBlank && draft.blankCenterMode == BlankCenterMode.PHOTO && !draft.customImagePath.isNullOrBlank()) {
+            val photoFile = File(draft.customImagePath)
+            if (photoFile.exists()) {
+                val photoBitmap = BitmapFactory.decodeFile(photoFile.absolutePath)
+                if (photoBitmap != null) {
+                    val left = EXPORT_WIDTH * 0.12f
+                    val top = EXPORT_HEIGHT * 0.34f
+                    val right = left + EXPORT_WIDTH * 0.76f
+                    val bottom = top + EXPORT_HEIGHT * 0.39f
+                    val rectF = RectF(left, top, right, bottom)
+                    val clipPath = Path().apply {
+                        addRoundRect(rectF, 28f, 28f, Path.Direction.CW)
+                    }
+                    canvas.save()
+                    canvas.clipPath(clipPath)
+                    drawCenterCropInto(canvas, photoBitmap, rectF)
+                    canvas.restore()
+                    photoBitmap.recycle()
+
+                    val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        style = Paint.Style.STROKE
+                        strokeWidth = 4f
+                        color = 0xD9D8B978.toInt()
+                    }
+                    canvas.drawRoundRect(rectF, 28f, 28f, borderPaint)
+                }
+            }
+        }
+
+        // Blank Card Center Content: Caption
+        if (isBlank && draft.blankCenterMode == BlankCenterMode.CAPTION && draft.centerCaption.isNotBlank()) {
+            val captionPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = if (draft.blankBgColor.isDark) 0xFFD8B978.toInt() else 0xFF99443A.toInt()
+                textSize = 54f
+                typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD_ITALIC)
+            }
+            val captionMaxW = (EXPORT_WIDTH * 0.72f).toInt()
+            val captionLayout = buildLayout(
+                draft.centerCaption.trim(),
+                captionPaint,
+                captionMaxW,
+                Layout.Alignment.ALIGN_CENTER,
+                1.2f,
+            )
+            val centerY = EXPORT_HEIGHT * 0.56f
+            val topY = centerY - captionLayout.height / 2f
+            val rulePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = 0xD9D8B978.toInt()
+                strokeWidth = 3f
+            }
+            val ruleHalf = 72f
+            val midX = EXPORT_WIDTH / 2f
+            canvas.drawLine(midX - ruleHalf, topY - 28f, midX + ruleHalf, topY - 28f, rulePaint)
+            drawLayout(canvas, captionLayout, (EXPORT_WIDTH - captionMaxW) / 2f, topY)
+            canvas.drawLine(
+                midX - ruleHalf,
+                topY + captionLayout.height + 28f,
+                midX + ruleHalf,
+                topY + captionLayout.height + 28f,
+                rulePaint,
+            )
         }
 
         val padX = (EXPORT_WIDTH * HORIZONTAL_PAD_RATIO).toInt()
@@ -107,10 +180,7 @@ object CardExportRenderer {
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
         }
 
-        val greetingStyle = when {
-            draft.font.isItalic -> Typeface.BOLD_ITALIC
-            else -> Typeface.BOLD
-        }
+        val greetingStyle = if (draft.font.isItalic) Typeface.BOLD_ITALIC else Typeface.BOLD
         val greetingBase = if (draft.font.isSerif) Typeface.SERIF else Typeface.SANS_SERIF
         val greetingPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             color = draft.color.argbInt
@@ -164,7 +234,6 @@ object CardExportRenderer {
             color = bandTheme.bandBgArgb
         }
 
-        // Draw main band
         if (android.graphics.Color.alpha(bandTheme.bandBgArgb) > 0) {
             canvas.drawRect(0f, bandTop, EXPORT_WIDTH.toFloat(), bandTop + bandHeight, bandPaint)
         }
@@ -181,7 +250,6 @@ object CardExportRenderer {
             drawLayout(canvas, subtitleLayout, padX.toFloat(), cursorY)
         }
 
-        // Draw sender footer band
         if (senderLayout != null) {
             val senderTop = EXPORT_HEIGHT - senderBandHeight
             if (android.graphics.Color.alpha(bandTheme.bandBgArgb) > 0) {
@@ -190,7 +258,6 @@ object CardExportRenderer {
             drawLayout(canvas, senderLayout, padX.toFloat(), senderTop + senderPadY)
         }
 
-        // Optional golden decorative frame & corner snowflakes
         if (draft.decor) {
             val inset = EXPORT_WIDTH * FRAME_INSET_RATIO
             val corner = EXPORT_WIDTH * FRAME_CORNER_RATIO
@@ -210,6 +277,32 @@ object CardExportRenderer {
             val snowRadius = EXPORT_WIDTH * SNOWFLAKE_RADIUS_RATIO
             drawSnowflake(canvas, snowOffset, snowOffset, snowRadius, bandTheme.decorArgb)
             drawSnowflake(canvas, EXPORT_WIDTH - snowOffset, snowOffset, snowRadius, bandTheme.decorArgb)
+        }
+
+        // Blank Card Freehand Strokes
+        if (isBlank && draft.drawingStrokes.isNotEmpty()) {
+            val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                strokeCap = Paint.Cap.ROUND
+                strokeJoin = Paint.Join.ROUND
+            }
+            for (stroke in draft.drawingStrokes) {
+                if (stroke.points.isEmpty()) continue
+                strokePaint.color = stroke.argbInt
+                strokePaint.strokeWidth = (stroke.widthRatio * EXPORT_WIDTH).coerceAtLeast(2f)
+                val path = Path()
+                val first = stroke.points.first()
+                path.moveTo(first.x * EXPORT_WIDTH, first.y * EXPORT_HEIGHT)
+                if (stroke.points.size == 1) {
+                    path.lineTo(first.x * EXPORT_WIDTH + 0.5f, first.y * EXPORT_HEIGHT + 0.5f)
+                } else {
+                    for (i in 1 until stroke.points.size) {
+                        val pt = stroke.points[i]
+                        path.lineTo(pt.x * EXPORT_WIDTH, pt.y * EXPORT_HEIGHT)
+                    }
+                }
+                canvas.drawPath(path, strokePaint)
+            }
         }
 
         return bitmap
@@ -238,8 +331,12 @@ object CardExportRenderer {
     }
 
     private fun drawCenterCrop(canvas: Canvas, source: Bitmap, targetW: Int, targetH: Int) {
+        drawCenterCropInto(canvas, source, RectF(0f, 0f, targetW.toFloat(), targetH.toFloat()))
+    }
+
+    private fun drawCenterCropInto(canvas: Canvas, source: Bitmap, dstRect: RectF) {
         val srcRatio = source.width.toFloat() / source.height.toFloat()
-        val dstRatio = targetW.toFloat() / targetH.toFloat()
+        val dstRatio = dstRect.width() / dstRect.height()
         val srcRect = if (srcRatio > dstRatio) {
             val cropW = (source.height * dstRatio).toInt()
             val left = (source.width - cropW) / 2
@@ -249,7 +346,6 @@ object CardExportRenderer {
             val top = (source.height - cropH) / 2
             Rect(0, top, source.width, top + cropH)
         }
-        val dstRect = Rect(0, 0, targetW, targetH)
         canvas.drawBitmap(source, srcRect, dstRect, Paint(Paint.FILTER_BITMAP_FLAG))
     }
 
