@@ -148,16 +148,16 @@ object Templates {
 
     val recipientPresets: List<QuickChipPreset> = listOf(
         QuickChipPreset("Mom & Dad", "Dear Mom & Dad,"),
-        QuickChipPreset("Emma & Liam", "Dear Emma & Liam,"),
+        QuickChipPreset("Katrine", "Dear Katrine,"),
         QuickChipPreset("Friends", "Dear Friends,"),
         QuickChipPreset("Дорогой друг", "Дорогой друг,"),
     )
 
     val senderPresets: List<QuickChipPreset> = listOf(
-        QuickChipPreset("With love", "With love, Sofia"),
-        QuickChipPreset("Warmly", "Warmly, Sofia"),
-        QuickChipPreset("Best wishes", "Best wishes, Sofia"),
-        QuickChipPreset("С теплом", "С теплом, Софья"),
+        QuickChipPreset("With love", "With love, Nadine"),
+        QuickChipPreset("Warmly", "Warmly, Nadine"),
+        QuickChipPreset("Best wishes", "Best wishes, Nadine"),
+        QuickChipPreset("С теплом", "С теплом, Надежда"),
     )
 
     val readyMadeInspiration: List<InspirationPreset> = listOf(
@@ -212,7 +212,7 @@ object Templates {
                 greeting = "Merry Christmas!",
                 subtitle = "Wishing your home warmth and quiet joy.",
                 recipient = "Dear Emma & Liam,",
-                sender = "With love, Sofia",
+                sender = "With love, Nadine",
                 color = TextColorOption.WARM_CREAM,
                 font = TextFontOption.CLASSIC,
                 size = TextSizeOption.MEDIUM,
@@ -231,7 +231,7 @@ object Templates {
                 greeting = "Warmest Holiday Wishes",
                 subtitle = "Sending fireside comfort and cheerful moments.",
                 recipient = "Dear Grandma & Grandpa,",
-                sender = "With love, Sofia",
+                sender = "With love, Nadine",
                 color = TextColorOption.WARM_CREAM,
                 font = TextFontOption.CLASSIC,
                 size = TextSizeOption.MEDIUM,
@@ -250,7 +250,7 @@ object Templates {
                 greeting = "С Новым годом!",
                 subtitle = "Thank you for a wonderful year together.",
                 recipient = "For Alex & Team,",
-                sender = "Best wishes, Sofia",
+                sender = "Best wishes, Nadine",
                 color = TextColorOption.SOFT_GOLD,
                 font = TextFontOption.CLASSIC,
                 size = TextSizeOption.MEDIUM,
@@ -291,8 +291,8 @@ object Templates {
             template = id,
             greeting = greeting,
             subtitle = tpl.defaultSubtitle,
-            recipient = "Dear Emma & Liam,",
-            sender = "With love, Sofia",
+            recipient = "Dear Katrine,",
+            sender = "With love, Nadine",
             color = tpl.defaultColor,
             font = TextFontOption.CLASSIC,
             size = TextSizeOption.MEDIUM,
