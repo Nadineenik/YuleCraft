@@ -1,20 +1,35 @@
-# YuleCraft — Android (Kotlin + Jetpack Compose)
+# YuleCraft (`com.nadinee.yulecraft`) — Android (Kotlin + Jetpack Compose)
+
+![YuleCraft — Christmas Greeting Card Generator](docs/screenshots/banner.png)
 
 Нативное Android-приложение генератора рождественских и новогодних открыток. Позволяет выбрать готовую праздничную иллюстрацию или собрать открытку с нуля, настроить текст и оформление, сохранить карточку в локальную коллекцию **My Cards**, экспортировать **1080×1440 (3:4) PNG** в галерею и отправить через системный Sharesheet.
 
 ---
 
 ## Содержание
-1. [Окружение и версии зависимостей](#окружение-и-версии-зависимостей)
-2. [Быстрый старт](#быстрый-старт)
-3. [Структура проекта](#структура-проекта)
-4. [Архитектура и хранение данных](#архитектура-и-хранение-данных)
-5. [Экраны и навигация](#экраны-и-навигация)
-6. [Blank Card Studio (открытка с нуля)](#blank-card-studio-открытка-с-нуля)
-7. [Рендер 1:1, экспорт PNG и шаринг](#рендер-11-экспорт-png-и-шаринг)
-8. [Адаптивная иконка и шрифты](#адаптивная-иконка-и-шрифты)
-9. [UI-тестирование (Appium)](#ui-тестирование-appium)
-10. [Частые проблемы и решения](#частые-проблемы-и-решения)
+1. [Скриншоты](#скриншоты)
+2. [Окружение и версии зависимостей](#окружение-и-версии-зависимостей)
+3. [Быстрый старт](#быстрый-старт)
+4. [Структура проекта](#структура-проекта)
+5. [Архитектура и хранение данных](#архитектура-и-хранение-данных)
+6. [Экраны и навигация](#экраны-и-навигация)
+7. [Blank Card Studio (открытка с нуля)](#blank-card-studio-открытка-с-нуля)
+8. [Рендер 1:1, экспорт PNG и шаринг](#рендер-11-экспорт-png-и-шаринг)
+9. [Адаптивная иконка и шрифты](#адаптивная-иконка-и-шрифты)
+10. [UI-тестирование (Appium)](#ui-тестирование-appium)
+11. [Частые проблемы и решения](#частые-проблемы-и-решения)
+
+---
+
+## Скриншоты
+
+| Home | Templates | Card Editor |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/01-home.png" alt="Home Screen" width="240" /> | <img src="docs/screenshots/02-templates.png" alt="Template Gallery" width="240" /> | <img src="docs/screenshots/03-editor-template.png" alt="Card Editor" width="240" /> |
+
+| Blank Card Studio (Draw) | Card Preview | My Cards |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/04-editor-blank-draw.png" alt="Blank Card Studio Draw Mode" width="240" /> | <img src="docs/screenshots/05-preview.png" alt="Card Preview" width="240" /> | <img src="docs/screenshots/06-my-cards.png" alt="My Cards" width="240" /> |
 
 ---
 
@@ -65,6 +80,14 @@
 android/
 ├── build.gradle.kts                  # Корневые плагины (включая kotlin-serialization)
 ├── settings.gradle.kts               # rootProject.name = "YuleCraft", include(":app")
+├── screenshots/                      # Баннер и скриншоты всех экранов для README
+│   ├── banner.png
+│   ├── 01-home.png
+│   ├── 02-templates.png
+│   ├── 03-editor-template.png
+│   ├── 04-editor-blank-draw.png
+│   ├── 05-preview.png
+│   └── 06-my-cards.png
 ├── gradle.properties                 # Параметры JVM/Gradle (-Xmx2048m)
 ├── gradle/
 │   └── libs.versions.toml            # Version Catalog с зафиксированными версиями
